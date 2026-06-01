@@ -19,9 +19,8 @@ _VALIDATION = _REPO_ROOT / "python" / "cases" / _CASE / "_validation"
 
 def _stub_judge(*, tmp_path: Path) -> str:
     stub = tmp_path / "judge.py"
-    stub.write_text(
-        'import sys\nsys.stdin.read()\nprint(\'{"score": 95, "rationale": "clean", "offending": []}\')\n'
-    )
+    verdict = '{"score": 95, "rationale": "clean", "offending": []}'
+    stub.write_text(f"import sys\nsys.stdin.read()\nprint({verdict!r})\n")
     return f"{sys.executable} {stub}"
 
 
