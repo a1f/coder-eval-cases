@@ -82,6 +82,15 @@ def _maybe_ci(*, mode: Mode, pr_ref: str) -> CiStatus | None:
     return fetch_ci_status(pr_url=pr_ref)
 
 
+def _run_critics(
+    *, case: CaseSpec, snapshot: PrSnapshot, judge_cmd: str
+) -> tuple[CriticResult, ...]:
+    return tuple(
+        run_critic(dimension=d, snapshot=snapshot, task_text=case.task_text, judge_cmd=judge_cmd)
+        for d in case.critics
+    )
+
+
 def run_eval(
     *,
     repo_root: Path,
@@ -102,21 +111,37 @@ def run_eval(
             workdir=Path(tmp),
         )
         checks = tuple(_run_check(name=n, snapshot=snapshot, case=case) for n in case.checks)
-        critics = tuple(
-            run_critic(
-                dimension=d, snapshot=snapshot, task_text=case.task_text, judge_cmd=judge_cmd
-            )
-            for d in case.critics
-        )
+        critics = _run_critics(case=case, snapshot=snapshot, judge_cmd=judge_cmd)
         ci = _maybe_ci(mode=mode, pr_ref=pr_ref)
-        return EvalResult(
+        return _assemble(
             case_id=case_id,
-            pr_ref=snapshot.pr_ref,
-            head_sha=snapshot.head_sha,
             mode=mode,
+            snapshot=snapshot,
             checks=checks,
             critics=critics,
             ci=ci,
-            critic_threshold=threshold,
-            verdict=_verdict(checks=checks, critics=critics, ci=ci, threshold=threshold),
+            threshold=threshold,
         )
+
+
+def _assemble(
+    *,
+    case_id: str,
+    mode: Mode,
+    snapshot: PrSnapshot,
+    checks: tuple[CheckResult, ...],
+    critics: tuple[CriticResult, ...],
+    ci: CiStatus | None,
+    threshold: int,
+) -> EvalResult:
+    return EvalResult(
+        case_id=case_id,
+        pr_ref=snapshot.pr_ref,
+        head_sha=snapshot.head_sha,
+        mode=mode,
+        checks=checks,
+        critics=critics,
+        ci=ci,
+        critic_threshold=threshold,
+        verdict=_verdict(checks=checks, critics=critics, ci=ci, threshold=threshold),
+    )

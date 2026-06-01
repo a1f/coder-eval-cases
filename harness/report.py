@@ -31,30 +31,37 @@ def _fmt_critic(*, critic: CriticResult, threshold: int) -> str:
     return "\n".join(lines)
 
 
+def _critics_section(*, result: EvalResult) -> list[str]:
+    out = [f"Critics (threshold {result.critic_threshold}):"]
+    if not result.critics:
+        return [*out, "  (none configured)"]
+    out.extend(_fmt_critic(critic=c, threshold=result.critic_threshold) for c in result.critics)
+    return out
+
+
+def _ci_line(*, result: EvalResult) -> str:
+    if result.ci is not None and result.ci.checked:
+        ci = result.ci
+        return f"CI:    green={ci.green} mergeable={ci.mergeable} ({ci.detail})"
+    return "CI:    (not checked — code mode or local diff)"
+
+
 def render_stdout(*, result: EvalResult) -> str:
     """Build the terminal summary; the verdict line is the headline result."""
-    out: list[str] = [
+    out = [
         f"=== Eval: {result.case_id} ===",
         f"PR:    {result.pr_ref}  ({result.head_sha})",
         f"Mode:  {result.mode.value}",
         "",
         "Deterministic gates:",
+        *(_fmt_check(check=c) for c in result.checks),
+        "",
+        *_critics_section(result=result),
+        "",
+        _ci_line(result=result),
+        "",
+        f"VERDICT: {result.verdict.value}",
     ]
-    out.extend(_fmt_check(check=c) for c in result.checks)
-    out.append("")
-    out.append(f"Critics (threshold {result.critic_threshold}):")
-    if result.critics:
-        out.extend(_fmt_critic(critic=c, threshold=result.critic_threshold) for c in result.critics)
-    else:
-        out.append("  (none configured)")
-    out.append("")
-    if result.ci is not None and result.ci.checked:
-        ci = result.ci
-        out.append(f"CI:    green={ci.green} mergeable={ci.mergeable} ({ci.detail})")
-    else:
-        out.append("CI:    (not checked — code mode or local diff)")
-    out.append("")
-    out.append(f"VERDICT: {result.verdict.value}")
     return "\n".join(out)
 
 

@@ -1,6 +1,8 @@
 from collections.abc import Mapping
 from pathlib import Path
 
+import pytest
+
 from harness.checks.assertions import run_assertions
 from harness.checks.file_placement import run_file_placement
 from harness.checks.func_size import run_func_size
@@ -143,7 +145,9 @@ def test_checks_ignore_changed_files_outside_fixture(tmp_path: Path) -> None:
     assert run_func_size(snapshot=snap, max_lines=20).passed
 
 
-def test_pyguard_skips_cleanly_when_binary_absent(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_pyguard_skips_cleanly_when_binary_absent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr("harness.checks.pyguard_check.shutil.which", lambda _: None)
     snap = _snapshot(tmp_path=tmp_path, head={"src/m.py": ("x: int = 1\n", (1,))})
     result = run_pyguard(snapshot=snap)
