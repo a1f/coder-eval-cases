@@ -62,6 +62,21 @@ class Assertion:
 
 
 @dataclass(frozen=True, slots=True)
+class CaseSpec:
+    """A loaded eval case: which fixture, what to run, and the task prompt."""
+
+    case_id: str
+    fixture: str
+    kind: str
+    pr_size_min: int
+    pr_size_max: int
+    checks: tuple[str, ...]
+    critics: tuple[str, ...]
+    assertions: tuple["Assertion", ...]
+    task_text: str
+
+
+@dataclass(frozen=True, slots=True)
 class CheckResult:
     """Outcome of one deterministic gate; passed is a hard pass/fail."""
 
