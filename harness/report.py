@@ -1,0 +1,71 @@
+"""Render an EvalResult to a human summary (stdout) and a machine artifact (JSON)."""
+
+import json
+from dataclasses import asdict
+from enum import Enum
+from pathlib import Path
+from typing import Any
+
+from harness.types import CheckResult, CriticResult, EvalResult
+
+
+def _mark(*, passed: bool) -> str:
+    return "PASS" if passed else "FAIL"
+
+
+def _fmt_check(*, check: CheckResult) -> str:
+    head = f"  {_mark(passed=check.passed):4}  {check.name:<15} {check.summary}"
+    lines = [head]
+    lines.extend(f"          - {v}" for v in check.violations)
+    return "\n".join(lines)
+
+
+def _fmt_critic(*, critic: CriticResult, threshold: int) -> str:
+    flag = " " if critic.score >= threshold else "!"
+    head = f"  {flag}{critic.score:>3}  {critic.dimension:<15} {critic.rationale}"
+    lines = [head]
+    lines.extend(f"          - {o}" for o in critic.offending)
+    return "\n".join(lines)
+
+
+def render_stdout(*, result: EvalResult) -> str:
+    """Build the terminal summary; the verdict line is the headline result."""
+    out: list[str] = [
+        f"=== Eval: {result.case_id} ===",
+        f"PR:    {result.pr_ref}  ({result.head_sha})",
+        f"Mode:  {result.mode.value}",
+        "",
+        "Deterministic gates:",
+    ]
+    out.extend(_fmt_check(check=c) for c in result.checks)
+    out.append("")
+    out.append(f"Critics (threshold {result.critic_threshold}):")
+    if result.critics:
+        out.extend(_fmt_critic(critic=c, threshold=result.critic_threshold) for c in result.critics)
+    else:
+        out.append("  (none configured)")
+    out.append("")
+    if result.ci is not None and result.ci.checked:
+        ci = result.ci
+        out.append(f"CI:    green={ci.green} mergeable={ci.mergeable} ({ci.detail})")
+    else:
+        out.append("CI:    (skipped — mode code)")
+    out.append("")
+    out.append(f"VERDICT: {result.verdict.value}")
+    return "\n".join(out)
+
+
+def _to_jsonable(value: Any) -> Any:
+    if isinstance(value, Enum):
+        return value.value
+    raise TypeError(f"not JSON-serializable: {type(value)!r}")
+
+
+def write_json(*, result: EvalResult, results_root: Path) -> Path:
+    """Persist the full result under results/<case>/<sha>.json for trend tracking."""
+    out_dir = results_root / result.case_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"{result.head_sha}.json"
+    payload = json.dumps(asdict(result), indent=2, default=_to_jsonable)
+    out_path.write_text(payload, encoding="utf-8")
+    return out_path
