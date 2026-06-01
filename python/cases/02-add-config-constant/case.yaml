@@ -1,0 +1,14 @@
+fixture: redis
+kind: add-feature
+pr_size:
+  min: 1
+  max: 200
+checks: [pyguard, func-size, file-placement, pr-size, assertions]
+critics: [comments]
+assertions:
+  - id: capacity-constant-final-in-constants
+    kind: new-final-constant
+    file: src/redis_lite/constants.py
+    detail: >-
+      the key-capacity limit must be declared Final[T] in constants.py,
+      not hardcoded as a magic number

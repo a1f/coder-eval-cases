@@ -216,3 +216,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# coder-eval-cases — eval results are local artifacts (Slice 1)
+/results/
