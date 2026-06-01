@@ -20,6 +20,19 @@ from harness.types import CheckResult, PrSnapshot
 NAME = "pyguard"
 
 
+def _parse_diagnostics(*, stdout: str) -> list[dict[str, Any]]:
+    # pyguard prints the JSON array then a human summary ("Found N errors."), so
+    # slice out the array rather than json.loads the whole stdout.
+    start, end = stdout.find("["), stdout.rfind("]")
+    if start < 0 or end < start:
+        return []
+    try:
+        data = json.loads(stdout[start : end + 1])
+    except json.JSONDecodeError:
+        return []
+    return data if isinstance(data, list) else []
+
+
 def _lint(*, root: Path, path: str) -> list[dict[str, Any]]:
     proc = subprocess.run(
         ["pyguard", "lint", "--format", "json", "--no-show-source", path],
@@ -27,14 +40,7 @@ def _lint(*, root: Path, path: str) -> list[dict[str, Any]]:
         text=True,
         capture_output=True,
     )
-    out = proc.stdout.strip()
-    if not out:
-        return []
-    try:
-        data = json.loads(out)
-    except json.JSONDecodeError:
-        return []
-    return data if isinstance(data, list) else []
+    return _parse_diagnostics(stdout=proc.stdout)
 
 
 def run_pyguard(*, snapshot: PrSnapshot) -> CheckResult:

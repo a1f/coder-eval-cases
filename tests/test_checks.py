@@ -1,3 +1,4 @@
+import shutil
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -7,7 +8,7 @@ from harness.checks.assertions import run_assertions
 from harness.checks.file_placement import run_file_placement
 from harness.checks.func_size import run_func_size
 from harness.checks.pr_size import run_pr_size
-from harness.checks.pyguard_check import run_pyguard
+from harness.checks.pyguard_check import _parse_diagnostics, run_pyguard
 from harness.types import Assertion, ChangedFile, Diff, FileStatus, PrSnapshot
 
 
@@ -143,6 +144,31 @@ def test_checks_ignore_changed_files_outside_fixture(tmp_path: Path) -> None:
     )
     assert run_file_placement(snapshot=snap).passed
     assert run_func_size(snapshot=snap, max_lines=20).passed
+
+
+def test_parse_diagnostics_handles_trailing_summary() -> None:
+    # pyguard appends "Found N errors." after the JSON array on stdout.
+    stdout = (
+        '[\n  {"line": 3, "code": "TYP001", "message": "x"}\n]\nFound 1 error.\nChecked 1 file.\n'
+    )
+    diags = _parse_diagnostics(stdout=stdout)
+    assert len(diags) == 1
+    assert diags[0]["code"] == "TYP001"
+
+
+def test_parse_diagnostics_empty_array() -> None:
+    assert _parse_diagnostics(stdout="[]\nNo issues found.\n") == []
+    assert _parse_diagnostics(stdout="") == []
+
+
+@pytest.mark.skipif(shutil.which("pyguard") is None, reason="pyguard not installed")
+def test_pyguard_gate_fails_on_violation_in_added_line(tmp_path: Path) -> None:
+    # A new function missing annotations on an added line must trip the gate.
+    src = "def connect(host, port, timeout=30):\n    return (host, port)\n"
+    snap = _snapshot(tmp_path=tmp_path, head={"src/m.py": (src, (1, 2))})
+    result = run_pyguard(snapshot=snap)
+    assert not result.passed
+    assert result.violations
 
 
 def test_pyguard_skips_cleanly_when_binary_absent(
