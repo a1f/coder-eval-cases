@@ -49,7 +49,7 @@ def render_stdout(*, result: EvalResult) -> str:
         ci = result.ci
         out.append(f"CI:    green={ci.green} mergeable={ci.mergeable} ({ci.detail})")
     else:
-        out.append("CI:    (skipped — mode code)")
+        out.append("CI:    (not checked — code mode or local diff)")
     out.append("")
     out.append(f"VERDICT: {result.verdict.value}")
     return "\n".join(out)
