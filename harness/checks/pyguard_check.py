@@ -49,9 +49,9 @@ def run_pyguard(*, snapshot: PrSnapshot) -> CheckResult:
         added = set(changed.added_lines)
         for diag in _lint(root=snapshot.head_root, path=changed.path):
             if int(diag.get("line", -1)) in added:
-                violations.append(
-                    f"{changed.path}:{diag['line']} [{diag['code']}] {diag['message']}"
-                )
+                code = diag.get("code", "?")
+                message = diag.get("message", "")
+                violations.append(f"{changed.path}:{diag['line']} [{code}] {message}")
     passed = not violations
     summary = (
         "no new pyguard diagnostics on changed lines"

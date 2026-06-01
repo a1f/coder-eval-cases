@@ -54,9 +54,14 @@ def _verdict(
     ci: CiStatus | None,
     threshold: int,
 ) -> Verdict:
+    if not checks and not critics:
+        return Verdict.FAIL  # a case with no gates and no critics scores nothing
     if not all(c.passed for c in checks):
         return Verdict.FAIL
-    if critics and sum(c.score for c in critics) / len(critics) < threshold:
+    scored = [c for c in critics if not c.errored]
+    if critics and not scored:
+        return Verdict.FAIL  # every critic failed to produce a score
+    if scored and sum(c.score for c in scored) / len(scored) < threshold:
         return Verdict.FAIL
     if ci is not None and ci.checked and not (ci.green and ci.mergeable):
         return Verdict.FAIL

@@ -80,6 +80,26 @@ def test_verdict_fails_below_critic_threshold() -> None:
     assert _verdict(checks=checks, critics=good, ci=None, threshold=70) is Verdict.PASS
 
 
+def test_verdict_fails_when_no_checks_and_no_critics() -> None:
+    assert _verdict(checks=(), critics=(), ci=None, threshold=70) is Verdict.FAIL
+
+
+def test_verdict_ignores_errored_critics_in_average() -> None:
+    checks = (CheckResult(name="x", passed=True, summary=""),)
+    critics = (
+        CriticResult(dimension="comments", score=90, rationale=""),
+        CriticResult(dimension="reuse", score=0, rationale="JUDGE_ERROR", errored=True),
+    )
+    # The errored 0 must not drag the average below threshold.
+    assert _verdict(checks=checks, critics=critics, ci=None, threshold=70) is Verdict.PASS
+
+
+def test_verdict_fails_when_all_critics_errored() -> None:
+    checks = (CheckResult(name="x", passed=True, summary=""),)
+    errored = (CriticResult(dimension="c", score=0, rationale="JUDGE_ERROR", errored=True),)
+    assert _verdict(checks=checks, critics=errored, ci=None, threshold=70) is Verdict.FAIL
+
+
 def test_verdict_fails_on_red_ci() -> None:
     checks = (CheckResult(name="x", passed=True, summary=""),)
     red = CiStatus(checked=True, green=False, mergeable=False, detail="")

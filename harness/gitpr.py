@@ -72,7 +72,7 @@ def parse_diff(*, diff_text: str, path_prefix: str = "") -> Diff:
             new_lineno += 1
         elif line.startswith("-") and not line.startswith("---"):
             removed_count += 1
-        elif not line.startswith("\\"):
+        elif line.startswith(" "):
             new_lineno += 1
     flush()
     return Diff(

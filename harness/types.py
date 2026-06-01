@@ -94,6 +94,7 @@ class CriticResult:
     score: int
     rationale: str
     offending: tuple[str, ...] = ()
+    errored: bool = False
 
 
 @dataclass(frozen=True, slots=True)

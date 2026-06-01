@@ -55,6 +55,19 @@ def test_run_critic_clamps_and_reports_judge_error(tmp_path: Path) -> None:
     assert result.rationale.startswith("JUDGE_ERROR")
 
 
+def test_run_critic_handles_null_score_without_crashing(tmp_path: Path) -> None:
+    judge = _stub_judge(tmp_path=tmp_path, prints='{"score": null, "rationale": "x"}')
+    result = run_critic(dimension="comments", snapshot=_snapshot(), task_text="x", judge_cmd=judge)
+    assert result.errored
+    assert result.score == 0
+
+
+def test_run_critic_errors_on_empty_judge_cmd() -> None:
+    result = run_critic(dimension="comments", snapshot=_snapshot(), task_text="x", judge_cmd="")
+    assert result.errored
+    assert result.rationale.startswith("JUDGE_ERROR")
+
+
 def test_run_critic_unknown_dimension() -> None:
     result = run_critic(dimension="nope", snapshot=_snapshot(), task_text="x", judge_cmd="true")
     assert result.score == 0

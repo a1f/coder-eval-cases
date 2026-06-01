@@ -120,6 +120,29 @@ def test_assertions_fail_when_constant_misplaced(tmp_path: Path) -> None:
     assert "not in constants.py" in result.violations[0]
 
 
+def test_checks_ignore_changed_files_outside_fixture(tmp_path: Path) -> None:
+    # A real PR may touch .py files outside the fixture; those are not under
+    # head_root, so checks must skip them rather than crash on FileNotFoundError.
+    snap = _snapshot(tmp_path=tmp_path, head={"constants.py": ("X: int = 1\n", (1,))})
+    phantom = ChangedFile(
+        path="tools/outside.py",
+        status=FileStatus.MODIFIED,
+        added_lines=(1,),
+        added_count=1,
+        removed_count=0,
+    )
+    snap = PrSnapshot(
+        pr_ref="t",
+        head_sha="t",
+        base_root=snap.base_root,
+        head_root=snap.head_root,
+        diff=Diff(files=(*snap.diff.files, phantom), added_total=2, removed_total=0),
+        diff_text="",
+    )
+    assert run_file_placement(snapshot=snap).passed
+    assert run_func_size(snapshot=snap, max_lines=20).passed
+
+
 def test_pyguard_skips_cleanly_when_binary_absent(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     monkeypatch.setattr("harness.checks.pyguard_check.shutil.which", lambda _: None)
     snap = _snapshot(tmp_path=tmp_path, head={"src/m.py": ("x: int = 1\n", (1,))})

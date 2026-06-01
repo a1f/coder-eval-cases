@@ -6,11 +6,17 @@ from harness.types import ChangedFile, FileStatus, PrSnapshot
 
 
 def changed_py_files(*, snapshot: PrSnapshot) -> list[ChangedFile]:
-    """Python files present at head (added or modified) that the diff touched."""
+    """Python files present in the fixture at head that the diff touched.
+
+    Files the PR changes outside the fixture subdir are not materialized under
+    head_root, so we filter to ones that actually exist there rather than crash.
+    """
     return [
         f
         for f in snapshot.diff.files
-        if f.path.endswith(".py") and f.status is not FileStatus.DELETED
+        if f.path.endswith(".py")
+        and f.status is not FileStatus.DELETED
+        and (snapshot.head_root / f.path).is_file()
     ]
 
 

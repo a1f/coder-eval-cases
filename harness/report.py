@@ -21,8 +21,11 @@ def _fmt_check(*, check: CheckResult) -> str:
 
 
 def _fmt_critic(*, critic: CriticResult, threshold: int) -> str:
-    flag = " " if critic.score >= threshold else "!"
-    head = f"  {flag}{critic.score:>3}  {critic.dimension:<15} {critic.rationale}"
+    if critic.errored:
+        flag, shown = "E", "err"
+    else:
+        flag, shown = (" " if critic.score >= threshold else "!"), str(critic.score)
+    head = f"  {flag}{shown:>3}  {critic.dimension:<15} {critic.rationale}"
     lines = [head]
     lines.extend(f"          - {o}" for o in critic.offending)
     return "\n".join(lines)

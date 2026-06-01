@@ -54,8 +54,11 @@ def _json_candidates(*, raw: str) -> list[str]:
 
 
 def _invoke_judge(*, judge_cmd: str, prompt: str) -> str:
+    args = shlex.split(judge_cmd)
+    if not args:
+        raise RuntimeError("empty judge command")
     proc = subprocess.run(
-        shlex.split(judge_cmd),
+        args,
         input=prompt,
         text=True,
         capture_output=True,
@@ -66,8 +69,15 @@ def _invoke_judge(*, judge_cmd: str, prompt: str) -> str:
     return proc.stdout
 
 
+def _error(*, dimension: str, message: str) -> CriticResult:
+    return CriticResult(dimension=dimension, score=0, rationale=message, errored=True)
+
+
 def _to_result(*, dimension: str, data: dict[str, Any]) -> CriticResult:
-    score = max(0, min(100, int(data.get("score", 0))))
+    raw_score = data.get("score", 0)
+    if not isinstance(raw_score, (int, float)):
+        raise ValueError(f"non-numeric score {raw_score!r}")
+    score = max(0, min(100, int(raw_score)))
     rationale = str(data.get("rationale", "")).strip() or "(no rationale)"
     offending = tuple(str(o) for o in data.get("offending", []) if str(o).strip())
     return CriticResult(dimension=dimension, score=score, rationale=rationale, offending=offending)
@@ -78,7 +88,7 @@ def run_critic(
 ) -> CriticResult:
     rubric_path = _AGENTS_DIR / f"{dimension}.md"
     if not rubric_path.exists():
-        return CriticResult(dimension=dimension, score=0, rationale=f"unknown critic '{dimension}'")
+        return _error(dimension=dimension, message=f"unknown critic '{dimension}'")
     prompt = _build_prompt(
         rubric=rubric_path.read_text(encoding="utf-8"),
         task_text=task_text,
@@ -86,9 +96,9 @@ def run_critic(
     )
     try:
         raw = _invoke_judge(judge_cmd=judge_cmd, prompt=prompt)
-    except (RuntimeError, subprocess.TimeoutExpired, ValueError) as exc:
-        return CriticResult(dimension=dimension, score=0, rationale=f"JUDGE_ERROR: {exc}")
-    data = _extract_json(raw=raw)
-    if data is None:
-        return CriticResult(dimension=dimension, score=0, rationale="JUDGE_ERROR: no JSON in reply")
-    return _to_result(dimension=dimension, data=data)
+        data = _extract_json(raw=raw)
+        if data is None:
+            return _error(dimension=dimension, message="JUDGE_ERROR: no JSON in reply")
+        return _to_result(dimension=dimension, data=data)
+    except (RuntimeError, subprocess.TimeoutExpired, OSError, ValueError, TypeError) as exc:
+        return _error(dimension=dimension, message=f"JUDGE_ERROR: {exc}")
