@@ -1,0 +1,23 @@
+name: fixture-ci
+
+# The "ready-to-merge" realness signal for an agent's eval PR. eval.py --mode full
+# reads this workflow's rollup via `gh`. Fires only on PRs that touch a fixture.
+on:
+  pull_request:
+    paths:
+      - "python/fixtures/**"
+
+jobs:
+  redis:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python/fixtures/redis
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - run: uvx ruff@latest check src tests
+      - run: uvx ruff@latest format --check src tests
+      - run: uvx --with pytest mypy@latest --strict src
+      - run: uvx --with pytest --with . pytest tests
