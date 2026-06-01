@@ -113,6 +113,7 @@ def materialize_local(*, fixture_dir: Path, diff_path: Path, workdir: Path) -> P
         base_root=base_root,
         head_root=head_root,
         diff=parse_diff(diff_text=diff_text),
+        diff_text=diff_text,
     )
 
 
@@ -149,6 +150,7 @@ def materialize_pr(*, pr_url: str, fixture_subdir: str, workdir: Path) -> PrSnap
         base_root=base_root,
         head_root=head_root,
         diff=parse_diff(diff_text=diff_text, path_prefix=f"{fixture_subdir.rstrip('/')}/"),
+        diff_text=diff_text,
     )
 
 

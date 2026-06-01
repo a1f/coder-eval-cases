@@ -48,6 +48,7 @@ class PrSnapshot:
     base_root: Path
     head_root: Path
     diff: Diff
+    diff_text: str
 
 
 @dataclass(frozen=True, slots=True)

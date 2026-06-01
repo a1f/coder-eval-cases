@@ -36,7 +36,14 @@ def _snapshot(
     diff = Diff(
         files=tuple(files), added_total=sum(len(a) for _, a in head.values()), removed_total=0
     )
-    return PrSnapshot(pr_ref="t", head_sha="t", base_root=base_root, head_root=head_root, diff=diff)
+    return PrSnapshot(
+        pr_ref="t",
+        head_sha="t",
+        base_root=base_root,
+        head_root=head_root,
+        diff=diff,
+        diff_text="",
+    )
 
 
 def test_pr_size_within_band_passes() -> None:
@@ -48,6 +55,7 @@ def test_pr_size_within_band_passes() -> None:
         base_root=snap.base_root,
         head_root=snap.head_root,
         diff=Diff(files=(), added_total=12, removed_total=0),
+        diff_text="",
     )
     assert run_pr_size(snapshot=snap, min_lines=1, max_lines=200).passed
     assert not run_pr_size(snapshot=snap, min_lines=50, max_lines=200).passed
