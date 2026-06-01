@@ -51,6 +51,16 @@ class PrSnapshot:
 
 
 @dataclass(frozen=True, slots=True)
+class Assertion:
+    """A per-case hard expectation, e.g. 'new constant must be Final in constants.py'."""
+
+    id: str
+    kind: str
+    file: str
+    detail: str
+
+
+@dataclass(frozen=True, slots=True)
 class CheckResult:
     """Outcome of one deterministic gate; passed is a hard pass/fail."""
 
