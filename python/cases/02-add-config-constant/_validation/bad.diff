@@ -1,0 +1,22 @@
+diff --git a/src/redis_lite/store.py b/src/redis_lite/store.py
+index 8242610..3b169e9 100644
+--- a/src/redis_lite/store.py
++++ b/src/redis_lite/store.py
+@@ -7,7 +7,7 @@ so it is modelled as a class rather than free functions.
+ import time
+ from fnmatch import fnmatchcase
+ 
+-from redis_lite.exceptions import NotAnIntegerError
++from redis_lite.exceptions import NotAnIntegerError, RedisLiteError
+ 
+ 
+ class KeyValueStore:
+@@ -26,6 +26,8 @@ class KeyValueStore:
+ 
+     def set(self, *, key: str, value: str) -> None:
+         """Store `value` under `key`, clearing any prior expiry."""
++        if key not in self._data and len(self._data) >= 10000:
++            raise RedisLiteError("too many keys")
+         self._data[key] = value
+         self._expiry.pop(key, None)
+ 

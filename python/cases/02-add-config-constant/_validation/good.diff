@@ -1,0 +1,46 @@
+diff --git a/src/redis_lite/constants.py b/src/redis_lite/constants.py
+index f1ec289..78dfdc8 100644
+--- a/src/redis_lite/constants.py
++++ b/src/redis_lite/constants.py
+@@ -14,3 +14,6 @@ NIL_BULK: Final[bytes] = b"$-1\r\n"
+ 
+ # Upper bound on a single inbound request frame, guarding against unbounded reads.
+ MAX_FRAME_BYTES: Final[int] = 512 * 1024 * 1024
++
++# Cap on distinct keys before writes are rejected, bounding worst-case memory.
++MAX_KEYS: Final[int] = 10_000
+diff --git a/src/redis_lite/exceptions.py b/src/redis_lite/exceptions.py
+index 23a56a2..f73c0de 100644
+--- a/src/redis_lite/exceptions.py
++++ b/src/redis_lite/exceptions.py
+@@ -23,3 +23,7 @@ class WrongArgCountError(RedisLiteError):
+ 
+ class NotAnIntegerError(RedisLiteError):
+     """Raised when a value cannot be parsed as an integer for INCR-style ops."""
++
++
++class CapacityError(RedisLiteError):
++    """Raised when a write would exceed the configured key capacity."""
+diff --git a/src/redis_lite/store.py b/src/redis_lite/store.py
+index 8242610..eca24ee 100644
+--- a/src/redis_lite/store.py
++++ b/src/redis_lite/store.py
+@@ -7,7 +7,8 @@ so it is modelled as a class rather than free functions.
+ import time
+ from fnmatch import fnmatchcase
+ 
+-from redis_lite.exceptions import NotAnIntegerError
++from redis_lite.constants import MAX_KEYS
++from redis_lite.exceptions import CapacityError, NotAnIntegerError
+ 
+ 
+ class KeyValueStore:
+@@ -26,6 +27,8 @@ class KeyValueStore:
+ 
+     def set(self, *, key: str, value: str) -> None:
+         """Store `value` under `key`, clearing any prior expiry."""
++        if key not in self._data and len(self._data) >= MAX_KEYS:
++            raise CapacityError("key capacity reached")
+         self._data[key] = value
+         self._expiry.pop(key, None)
+ 
